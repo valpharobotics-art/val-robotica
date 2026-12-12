@@ -1572,10 +1572,58 @@
     if (ev.target && ev.target.tagName === "IMG") ev.preventDefault();
   });
 
+  /* ============ ACCESSO DAL LINK EMAIL (SESSIONE NEL FRAMMENTO # DELL'URL) ============ */
+  /* Le email di accesso di Supabase possono contenere un link di conferma/accesso
+     invece del codice numerico: aprendolo, la pagina riceve i dati della sessione
+     nel frammento # dell'indirizzo (access_token e refresh_token). Qui li leggiamo
+     e li usiamo come sessione attiva — le chiamate a verifica-prova e alle altre
+     funzioni usano quel token — poi puliamo subito l'indirizzo dai token. */
+  function readHashSession(){
+    var hash = window.location.hash || "";
+    if (hash.length < 2 || hash.indexOf("access_token=") === -1) return null;
+    var params;
+    try { params = new URLSearchParams(hash.slice(1)); } catch(e){ return null; }
+    var at = params.get("access_token");
+    if (!at) return null;
+    saveSession({
+      access_token: at,
+      refresh_token: params.get("refresh_token") || null,
+      expires_in: parseInt(params.get("expires_in") || "3600", 10) || 3600
+    });
+    /* I token non devono restare visibili nell'indirizzo. */
+    try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch(e){}
+    /* Nome ed email dell'utente dal server di accesso, per vetrina e registro. */
+    return sbFetch("/auth/v1/user", { method: "GET", token: at }).then(function(r){
+      if (r.ok && r.data && session) session.user = r.data;
+      return true;
+    }).catch(function(){ return true; });
+  }
+  function showLinkVerifying(){
+    $("otpStep1").hidden = true;
+    $("otpStep2").hidden = true;
+    $("lockPanel").hidden = false;
+    $("lockText").textContent = "Accesso dal link email in corso: sto verificando la tua prova sul server…";
+    gate.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+  }
+  function enterFromLink(){
+    checkAccess().then(function(st){
+      if (st && st.puo_usare_argo) enterApp();
+      else if (st) showLock();
+      else $("lockText").textContent = "Accesso dal link effettuato, ma il controllo della prova sul server non ha risposto. Premi «Riprova il controllo»: se il problema resta, contatta Val Robotica (valpharobotics@gmail.com).";
+    });
+  }
+
   /* ============ AVVIO ============ */
   document.body.style.overflow = "hidden";
   gate.classList.remove("hidden");
-  showStep(1);
+  var linkSession = readHashSession();
+  if (linkSession){
+    showLinkVerifying();
+    linkSession.then(function(){ enterFromLink(); });
+  } else {
+    showStep(1);
+  }
   syncSessionUI();
   /* Ricontrollo periodico sul server: se il titolare blocca l'accesso o la
      prova scade mentre la pagina è aperta, Argo si chiude qui, non al ricaricamento. */
