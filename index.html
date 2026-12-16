@@ -872,7 +872,7 @@
     <div><strong>Val Robotica · V-ALPHA Robotics</strong><br />V-ALPHA — Innovazione · Persone · Futuro</div>
     <div>Vincenzo Vitiello, Founder &amp; CEO<br />Territorio riminese (RN)</div>
     <div><a href="mailto:valpharobotics@gmail.com">valpharobotics@gmail.com</a><br /><a href="tel:+393515242804">+39 351 524 2804</a></div>
-    <div><span class="version-badge">Versione collegata al server</span> <span class="build-badge">Build v4.8 · 16/12/2026</span><br /><br />Registrazione con codice via email, prova di 7 giorni e registro verificati sul server di Val Robotica.</div>
+    <div><span class="version-badge">Versione collegata al server</span> <span class="build-badge">Build v4.9 · 16/12/2026</span><br /><br />Registrazione con codice via email, prova di 7 giorni e registro verificati sul server di Val Robotica.</div>
     <div>© Val Robotica · V-ALPHA Robotics<br />Tutti i diritti riservati — è vietata la copia<br />e la riproduzione non autorizzata dei contenuti.</div>
   </div>
 </footer>
@@ -1490,6 +1490,10 @@
     "testo": "E poi ci sono io, Argo. In questa pagina rispondo alle vostre domande, in chat e a voce, e raccolgo le vostre richieste per Vincenzo: una richiesta di informazioni, una candidatura, un messaggio da far arrivare al team. Una cosa la dico chiara: su prezzi, caratteristiche tecniche dettagliate e disponibilità non invento nulla. Vi rimando ai contatti ufficiali, dove ogni dato viene confermato dalle persone."
   },
   {
+    "el": "argo-aziende",
+    "testo": "E adesso una cosa importante, che vi dico chiara: Val Robotica fa anche SOLO il progetto personalizzato. Se avete un'azienda, un negozio o un'attività artigiana, possiamo costruire un Argo su misura per voi: la nostra intelligenza, preparata solo su quello che fate voi — e su quello che non fate. Risponde ai vostri clienti, raccoglie le richieste e ve le passa, come un assistente sempre presente. E non dovete prendere tutto il pacchetto: anche solo l'intelligenza, in abbonamento, sempre Argo, sempre nostro. Se l'idea vi interessa, chiamate Vincenzo al numero che trovate nei contatti: ne parlate con lui di persona, e il progetto lo studiamo insieme."
+  },
+  {
     "el": "centralino",
     "testo": "Val Robotica vuole restare vicina: assistenza sul territorio, persone vere che rispondono. Dal centralino qui in pagina potete lasciare telefono ed email: il report della conversazione arriva a Vincenzo, che vi ricontatta. Nessuna richiesta va persa."
   },
@@ -1503,7 +1507,7 @@
   var presTrackFailed = false, presTrackFadeTimer = null;
   var PRES_TRACK_VOL = 0.5;
   var presBar = $("presBar"), presSub = $("presSub"), presBtn = $("presBtn"), presStopBtn = $("presStop");
-  var PRES_LABELS = { "": "Benvenuto", "video": "V-ALPHA", "robot": "Umanoidi", "piattaforme": "Piattaforme", "azienda": "Domotica", "partnership": "Telediagnosi", "argo": "Argo", "centralino": "Assistenza", "contatti": "Chiusura" };
+  var PRES_LABELS = { "": "Benvenuto", "video": "V-ALPHA", "robot": "Umanoidi", "piattaforme": "Piattaforme", "azienda": "Domotica", "partnership": "Telediagnosi", "argo": "Argo", "argo-aziende": "Progetto personalizzato", "centralino": "Assistenza", "contatti": "Chiusura" };
   var presAudioCache = {};
   function presSetIndicator(idx){
     var sec = $("presSec"), dots = $("presDots"), cnt = $("presCount");
@@ -1513,7 +1517,7 @@
       while (dots.children.length < PRES_BLOCKS.length){ dots.appendChild(document.createElement("i")); }
       for (var k = 0; k < dots.children.length; k++) dots.children[k].className = k <= idx ? "on" : "";
     }
-    if (cnt) cnt.textContent = "Blocco " + (idx + 1) + " di " + PRES_BLOCKS.length + " · v4.8";
+    if (cnt) cnt.textContent = "Blocco " + (idx + 1) + " di " + PRES_BLOCKS.length + " · v4.9";
   }
   /* Scroller reale rilevato a runtime: risale gli antenati della sezione
      cercando un contenitore con overflow verticale attivo; se non ce n'e'
