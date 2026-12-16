@@ -329,13 +329,13 @@
   @keyframes argoGlow{0%,100%{box-shadow:0 0 18px rgba(46,168,255,.45),0 0 30px rgba(255,122,0,.18)}50%{box-shadow:0 0 34px rgba(46,168,255,.8),0 0 58px rgba(255,122,0,.4)}}
   .voce-btn{background:rgba(0,200,255,.08);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:8px 14px;font:inherit;font-size:.92rem;cursor:pointer}
   .voce-btn:hover{background:rgba(0,200,255,.16)}
-  .pres-clip{position:fixed;right:12px;bottom:calc(104px + var(--bottom-pad,0px));z-index:55;width:min(430px,88vw);aspect-ratio:16/9;background:#02060f;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  .pres-clip{position:fixed;right:8px;bottom:calc(22vh + 16px + var(--bottom-pad,0px));z-index:58;width:min(46vw,320px);aspect-ratio:16/9;background:#02060f;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.5)}
   .pres-clip[hidden]{display:none}
   .pres-clip video{width:100%;height:100%;object-fit:cover;display:block}
   .ospite-bar{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:65;background:#ff7a00;color:#1a1206;font-weight:800;letter-spacing:.4px;padding:8px 18px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.45);white-space:nowrap;max-width:94vw;pointer-events:none}
-  .pres-bar{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--bottom-pad,0px));z-index:60;display:flex;gap:14px;align-items:center;background:rgba(4,12,24,.94);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  .pres-bar{position:fixed;left:8px;right:8px;bottom:calc(8px + var(--bottom-pad,0px));z-index:60;display:flex;gap:10px;align-items:center;background:rgba(4,12,24,.78);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 12px 34px rgba(0,0,0,.45);max-height:22vh;overflow:hidden}
   .pres-bar[hidden]{display:none}
-  .pres-sub{flex:1;color:var(--text);font-size:1.06rem;line-height:1.5;margin:0}
+  .pres-sub{flex:1;color:var(--text);font-size:.95rem;line-height:1.35;margin:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
   .pres-stop{flex:none;background:#ff7a1a;border:none;color:#14100a;font:inherit;font-weight:800;border-radius:999px;padding:10px 18px;cursor:pointer}
 </style>
 </head>
@@ -803,6 +803,23 @@
   var musicBar = document.getElementById("musicBar");
   var musicLabel = document.getElementById("musicBtnLabel");
   var actx = null, master = null, musicTimer = null, barCount = 0, playing = false;
+  /* Partitura generativa della PRESENTAZIONE: strati che crescono blocco dopo
+     blocco (0=benvenuto, 1=V-ALPHA, 2=umanoidi, 3=piattaforme, 4=domotica,
+     5=telediagnosi, 6=Argo, 7=centralino, 8=chiusura). Fuori dalla
+     presentazione la musica resta il loop semplice di sempre. */
+  var presMode = false, presStage = 0;
+  var pulseBus = null, arpBus = null, tensionBus = null;
+  var PRES_STAGES = [
+    { cut:500,  pulse:0.00, arp:0.00, tension:0.00, kicks:[[0,0.30]],                             hit:false },
+    { cut:620,  pulse:0.10, arp:0.00, tension:0.00, kicks:[[0,0.55],[1.7,0.40]],                 hit:false },
+    { cut:700,  pulse:0.16, arp:0.05, tension:0.00, kicks:[[0,0.70],[1.7,0.50],[2.98,0.40]],     hit:false },
+    { cut:760,  pulse:0.16, arp:0.07, tension:0.00, kicks:[[0,0.70],[1.7,0.50],[2.98,0.40]],     hit:false },
+    { cut:900,  pulse:0.20, arp:0.09, tension:0.02, kicks:[[0,0.90],[1.7,0.70],[2.98,0.55]],     hit:true  },
+    { cut:820,  pulse:0.18, arp:0.04, tension:0.05, kicks:[[0,0.60],[0.28,0.45],[1.7,0.50],[1.98,0.35]], hit:false },
+    { cut:560,  pulse:0.06, arp:0.05, tension:0.00, kicks:[],                                     hit:false },
+    { cut:680,  pulse:0.12, arp:0.06, tension:0.00, kicks:[[0,0.45],[1.7,0.30]],                 hit:false },
+    { cut:1050, pulse:0.20, arp:0.10, tension:0.00, kicks:[[0,0.90],[1.7,0.70],[2.98,0.55]],     hit:true  }
+  ];
   // Progressione epica: La minore - Fa - Do - Sol
   var chords = [
     [110.00, 220.00, 261.63, 329.63],
@@ -818,9 +835,12 @@
     var comp = actx.createDynamicsCompressor();
     master = actx.createGain(); master.gain.value = 0.42;
     master.connect(comp); comp.connect(actx.destination);
+    pulseBus = actx.createGain(); pulseBus.gain.value = 0; pulseBus.connect(master);
+    arpBus = actx.createGain(); arpBus.gain.value = 0; arpBus.connect(master);
+    tensionBus = actx.createGain(); tensionBus.gain.value = 0; tensionBus.connect(master);
   }
-  function pad(freqs, t, dur){
-    var lp = actx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 720; lp.Q.value = 0.6;
+  function pad(freqs, t, dur, cut){
+    var lp = actx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = cut || 720; lp.Q.value = 0.6;
     var g = actx.createGain();
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(0.16, t + 0.9);
@@ -853,13 +873,50 @@
     o.connect(lp); lp.connect(g); g.connect(master); o.start(t); o.stop(t + 1.5);
   }
   var BAR = 3.4;
+  function pulseNote(t, vol){
+    var o = actx.createOscillator(); var g = actx.createGain();
+    o.type = "sine"; o.frequency.value = 55;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    o.connect(g); g.connect(pulseBus); o.start(t); o.stop(t + 0.55);
+  }
+  function arpNote(freq, t, vol){
+    var o = actx.createOscillator(); var g = actx.createGain();
+    o.type = "triangle"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    o.connect(g); g.connect(arpBus); o.start(t); o.stop(t + 1.0);
+  }
+  function tensionNote(freq, t, dur){
+    var o = actx.createOscillator(); var g = actx.createGain();
+    o.type = "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.5, t + dur * 0.4);
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(tensionBus); o.start(t); o.stop(t + dur + 0.1);
+  }
   function scheduleBar(){
     if (!playing || !actx) return;
     var t = actx.currentTime + 0.06;
     var ch = chords[barCount % chords.length];
-    pad(ch, t, BAR);
-    kick(t, 0.9); kick(t + BAR/2, 0.7); kick(t + BAR - 0.42, 0.55);
-    if (barCount % 4 === 3) hit(t);
+    if (presMode){
+      var st = PRES_STAGES[Math.min(presStage, PRES_STAGES.length - 1)];
+      pad(ch, t, BAR, st.cut);
+      st.kicks.forEach(function(k){ kick(t + k[0], k[1]); });
+      if (st.hit && barCount % 4 === 3) hit(t);
+      if (st.pulse > 0){ pulseNote(t, 0.9); pulseNote(t + BAR/2, 0.7); }
+      if (st.arp > 0){
+        var steps = (presStage === 8) ? 8 : 4;
+        for (var i = 0; i < steps; i++) arpNote(ch[1 + (i % 3)] * 2, t + i * (BAR / steps), 0.5);
+      }
+      if (st.tension > 0) tensionNote(ch[3] * 4 * (presStage === 5 ? 1.06 : 1.0), t, BAR);
+    } else {
+      pad(ch, t, BAR);
+      kick(t, 0.9); kick(t + BAR/2, 0.7); kick(t + BAR - 0.42, 0.55);
+      if (barCount % 4 === 3) hit(t);
+    }
     barCount++;
     musicTimer = setTimeout(scheduleBar, BAR * 1000);
   }
@@ -957,6 +1014,25 @@
     if (master && actx) { try { master.gain.setTargetAtTime(level, actx.currentTime, 0.25); } catch(e){} }
   };
   window.VR_musicPlaying = function(){ return !!playing; };
+  /* Gancio della presentazione: stage 0-8 = blocco in corso (strati e
+     intensita cambiano con rampe morbide, niente stacchi); -1 = fine
+     presentazione, gli strati si spengono e torna il loop semplice. */
+  window.VR_presMusic = function(stage){
+    if (stage >= 0){ presMode = true; presStage = Math.min(stage, PRES_STAGES.length - 1); }
+    else presMode = false;
+    if (!actx || !pulseBus) return;
+    var t = actx.currentTime;
+    if (presMode){
+      var st = PRES_STAGES[presStage];
+      pulseBus.gain.setTargetAtTime(st.pulse, t, 1.2);
+      arpBus.gain.setTargetAtTime(st.arp, t, 1.2);
+      tensionBus.gain.setTargetAtTime(st.tension, t, 1.2);
+    } else {
+      pulseBus.gain.setTargetAtTime(0, t, 0.8);
+      arpBus.gain.setTargetAtTime(0, t, 0.8);
+      tensionBus.gain.setTargetAtTime(0, t, 0.8);
+    }
+  };
 })();
 
 </script>
@@ -1224,20 +1300,29 @@
     }
     presScrollAnim = requestAnimationFrame(step);
   }
-  function presCleanup(){
+  function presCleanup(fadeOut){
     presHideClips();
     if (presScrollAnim) { cancelAnimationFrame(presScrollAnim); presScrollAnim = null; }
     if (presAudio) { try { presAudio.pause(); } catch(e){} presAudio = null; }
-    if (window.VR_setMusicLevel) window.VR_setMusicLevel(0.42);
-    if (presStartedMusic && window.VR_setMusic) window.VR_setMusic(false);
-    presStartedMusic = false;
+    if (window.VR_presMusic) window.VR_presMusic(-1);
+    document.documentElement.style.scrollBehavior = "";
     if (presBar) presBar.hidden = true;
     if (presBtn) presBtn.disabled = false;
+    if (fadeOut && presStartedMusic && window.VR_setMusic){
+      // Fine naturale: dissolvenza dolce della partitura, poi la musica si ferma.
+      if (window.VR_setMusicLevel) window.VR_setMusicLevel(0.0);
+      presStartedMusic = false;
+      setTimeout(function(){ if (!presRunning && window.VR_setMusic) window.VR_setMusic(false); }, 2000);
+    } else {
+      if (window.VR_setMusicLevel) window.VR_setMusicLevel(0.42);
+      if (presStartedMusic && window.VR_setMusic) window.VR_setMusic(false);
+      presStartedMusic = false;
+    }
   }
   function presStop(){
     if (!presRunning) return;
     presRunning = false;
-    presCleanup();
+    presCleanup(false);
   }
   function presWaitAudio(a){
     return new Promise(function(res){
@@ -1281,15 +1366,16 @@
       presClipTimers.push(t);
     });
   }
-  function presRunBlock(b){
+  function presRunBlock(b, idx){
     presSub.textContent = b.testo;
+    if (window.VR_presMusic) window.VR_presMusic(typeof idx === "number" ? idx : 0);
     return fetchArgoAudio(b.testo).then(function(a){
       if (!presRunning) return;
       var durMs;
       if (a && isFinite(a.duration) && a.duration > 0) durMs = a.duration * 1000;
       else durMs = Math.max(5000, b.testo.length * 78);
       var y = presTargetY(b.el);
-      if (y !== null) presScrollTo(y, durMs);
+      if (y !== null) presScrollTo(y, Math.min(durMs, 7000));
       presShowClips(b.clips, durMs);
       if (a) { presAudio = a; return presWaitAudio(a); }
       return presWaitMs(durMs);
@@ -1306,16 +1392,18 @@
       return;
     }
     presRunning = true;
+    document.documentElement.style.scrollBehavior = "auto";
     if (presBtn) presBtn.disabled = true;
     if (presBar) presBar.hidden = false;
     var musicOn = !!(window.VR_musicPlaying && window.VR_musicPlaying());
     if (!musicOn && window.VR_setMusic) { window.VR_setMusic(true); presStartedMusic = true; }
     if (window.VR_setMusicLevel) window.VR_setMusicLevel(0.10);
+    if (window.VR_presMusic) window.VR_presMusic(0);
     var chain = Promise.resolve();
-    PRES_BLOCKS.forEach(function(b){
-      chain = chain.then(function(){ if (presRunning) return presRunBlock(b); });
+    PRES_BLOCKS.forEach(function(b, idx){
+      chain = chain.then(function(){ if (presRunning) return presRunBlock(b, idx); });
     });
-    chain.then(function(){ if (presRunning) { presRunning = false; presCleanup(); } });
+    chain.then(function(){ if (presRunning) { presRunning = false; presCleanup(true); } });
   }
   if (presBtn) presBtn.addEventListener("click", presStart);
   if (presStopBtn) presStopBtn.addEventListener("click", presStop);
