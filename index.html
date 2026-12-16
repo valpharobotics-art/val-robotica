@@ -329,6 +329,9 @@
   @keyframes argoGlow{0%,100%{box-shadow:0 0 18px rgba(46,168,255,.45),0 0 30px rgba(255,122,0,.18)}50%{box-shadow:0 0 34px rgba(46,168,255,.8),0 0 58px rgba(255,122,0,.4)}}
   .voce-btn{background:rgba(0,200,255,.08);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:8px 14px;font:inherit;font-size:.92rem;cursor:pointer}
   .voce-btn:hover{background:rgba(0,200,255,.16)}
+  .pres-clip{position:fixed;right:12px;bottom:calc(104px + var(--bottom-pad,0px));z-index:55;width:min(430px,88vw);aspect-ratio:16/9;background:#02060f;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  .pres-clip[hidden]{display:none}
+  .pres-clip video{width:100%;height:100%;object-fit:cover;display:block}
   .pres-bar{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--bottom-pad,0px));z-index:60;display:flex;gap:14px;align-items:center;background:rgba(4,12,24,.94);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
   .pres-bar[hidden]{display:none}
   .pres-sub{flex:1;color:var(--text);font-size:1.06rem;line-height:1.5;margin:0}
@@ -418,6 +421,10 @@
       <button class="btn btn-primary gate-go" type="submit" id="otpSendBtn">Invia il codice di accesso</button>
       <p class="gate-note" style="text-align:left">Se hai già un accesso, usa la stessa email: il codice vale sia per registrarsi sia per rientrare. Se ricarichi la pagina dovrai accedere di nuovo con un codice nuovo: è il server a custodire la tua prova, non questa pagina.</p>
     </form>
+    <div style="margin-top:16px;border-top:1px solid var(--line-soft);padding-top:14px">
+      <a class="btn btn-orange gate-go" href="ospite.html" style="display:block;text-align:center">Entra come ospite</a>
+      <p class="gate-note" style="text-align:left">Per la dimostrazione con il titolare: entri subito, senza codice, vedi tutta la vetrina e provi Argo e la sua Presentazione. La prova completa di 7 giorni resta quella con la registrazione qui sopra.</p>
+    </div>
     <form id="otpStep2" novalidate hidden>
       <p class="gate-sub">Codice inviato a <strong style="color:var(--text)" id="otpEmailEcho"></strong>. Inserisci le 6 cifre ricevute via email: la prova parte dalla registrazione e viene verificata sul server.</p>
       <label for="gCode">Codice di accesso (6 cifre)</label>
@@ -850,6 +857,9 @@
   <p class="pres-sub" id="presSub" aria-live="polite"></p>
   <button class="pres-stop" id="presStop" type="button">⏸ Pausa/Ferma</button>
 </div>
+<div class="pres-clip" id="presClipStage" hidden aria-hidden="true">
+  <video id="presClipVideo" muted loop playsinline preload="auto"></video>
+</div>
 <button class="float-argo" id="floatArgo" type="button"><span class="dot" aria-hidden="true"></span>ARGO · Chiedimi</button>
 
 <script>
@@ -1231,7 +1241,7 @@
   var PRES_BLOCKS = [
   {
     "el": null,
-    "testo": "Buongiorno, e benvenuti in Val Robotica. Sono Argo, l'assistente personale di Val Robotica, e in questa visita vi accompagno io: mentre vi parlo, la vetrina scorre con me, così vedete tutto con calma, senza cercare niente. Val Robotica è l'azienda fondata da Vincenzo Vitiello, qui a Montescudo-Monte Colombo, sul nostro territorio. La nostra idea è semplice: innovazione vera, non parole. Tecnologia che serve davvero alle persone, spiegata bene e seguita da vicino."
+    "testo": "Benvenuti in Val Robotica. Sono Argo, l'assistente personale di Vincenzo Vitiello, il fondatore — e sono fiero di presentarvi il futuro: l'innovazione che entra nelle vostre case e nelle vostre aziende. Oggi vi presento la sua azienda, al posto suo e con le sue parole. In questa visita vi accompagno io: mentre vi parlo, la vetrina scorre con me, così vedete tutto con calma, senza cercare niente. Siamo qui a Montescudo-Monte Colombo, sul nostro territorio. La nostra idea è semplice: innovazione vera, non parole. Tecnologia che serve davvero alle persone, spiegata bene e seguita da vicino."
   },
   {
     "el": "video",
@@ -1239,6 +1249,7 @@
   },
   {
     "el": "robot",
+    "clips": ["04-umanoide-accoglienza.mp4"],
     "testo": "Partiamo dalla robotica e dagli umanoidi. In vetrina vedete V-ALPHA, il nostro modello di punta, e la famiglia VA: modelli di diverse taglie, dai più compatti a quelli a figura intera. Ma che cosa fa, in concreto, un umanoide? Accoglie le persone all'ingresso, dà informazioni, accompagna i visitatori, intrattiene e assiste. In casa può tenere compagnia e dare una mano nelle cose di ogni giorno. Non sostituisce le persone: le aiuta, e le libera dai compiti più ripetitivi."
   },
   {
@@ -1247,10 +1258,12 @@
   },
   {
     "el": "azienda",
+    "clips": ["01-furgone-tecnici.mp4", "02-quadro-luce.mp4"],
     "testo": "Il secondo campo di Val Robotica è la domotica, la casa intelligente. Vi faccio un esempio concreto: arriva il nostro furgone, i tecnici entrano in casa, lavorano sul quadro elettrico e sugli impianti, e alla fine un interruttore nuovo accende la luce. Ma quella luce, da quel giorno, la comandate come volete voi. Le luci si accendono e si spengono con ordine; le prese si comandano anche a distanza; i consumi restano sotto controllo, per capire dove si spreca; e la sicurezza avvisa se qualcosa non va. Anche con dispositivi a marchio Val Robotica: tutto semplice, tutto sotto controllo, anche da lontano."
   },
   {
     "el": "partnership",
+    "clips": ["03-sala-operativa.mp4"],
     "testo": "Ora vi racconto la parte che ci sta più a cuore: la telediagnosi da remoto. Immaginate la nostra sala operativa: un operatore davanti ai computer riceve la segnalazione di un cliente. L'impianto si è fermato, oppure la caldaia o il quadro elettrico segnala un problema. Da remoto, senza ancora uscire, guardiamo dentro l'impianto, individuiamo il problema e spesso lo risolviamo da lontano: per esempio riattivando una porta o un cancello che si era bloccato. E se serve uscire, partiamo sapendo già dove mettere le mani. Il cliente non resta mai solo con un guasto in mano."
   },
   {
@@ -1291,6 +1304,7 @@
     presScrollAnim = requestAnimationFrame(step);
   }
   function presCleanup(){
+    presHideClips();
     if (presScrollAnim) { cancelAnimationFrame(presScrollAnim); presScrollAnim = null; }
     if (presAudio) { try { presAudio.pause(); } catch(e){} presAudio = null; }
     if (window.VR_setMusicLevel) window.VR_setMusicLevel(0.42);
@@ -1322,6 +1336,30 @@
       }, 250);
     });
   }
+  var presClipTimers = [];
+  function presHideClips(){
+    presClipTimers.forEach(function(t){ clearTimeout(t); });
+    presClipTimers = [];
+    var stageH = $("presClipStage"), vidH = $("presClipVideo");
+    if (vidH) { try { vidH.pause(); } catch(e){} }
+    if (stageH) stageH.hidden = true;
+  }
+  function presShowClips(clips, durMs){
+    var stage = $("presClipStage"), vid = $("presClipVideo");
+    if (!stage || !vid) return;
+    presHideClips();
+    if (!clips || !clips.length) return;
+    stage.hidden = false;
+    var step = Math.max(3000, Math.floor(durMs / clips.length));
+    clips.forEach(function(srcClip, i){
+      var t = setTimeout(function(){
+        if (!presRunning) return;
+        vid.src = srcClip;
+        vid.play().catch(function(){});
+      }, i * step);
+      presClipTimers.push(t);
+    });
+  }
   function presRunBlock(b){
     presSub.textContent = b.testo;
     return fetchArgoAudio(b.testo).then(function(a){
@@ -1331,6 +1369,7 @@
       else durMs = Math.max(5000, b.testo.length * 78);
       var y = presTargetY(b.el);
       if (y !== null) presScrollTo(y, durMs);
+      presShowClips(b.clips, durMs);
       if (a) { presAudio = a; return presWaitAudio(a); }
       return presWaitMs(durMs);
     });
