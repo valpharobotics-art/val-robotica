@@ -308,6 +308,7 @@
   .empty-note{color:var(--muted2); border:1px dashed var(--line-soft); border-radius:14px; padding:16px}
 
   .version-badge{display:inline-block; margin-top:12px; font-family:"Orbitron",sans-serif; font-size:.78rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#08131f; background:linear-gradient(90deg,#37e08b,#7dffb0); padding:6px 13px; border-radius:999px}
+  .build-badge{display:inline-block; margin-top:12px; font-size:.72rem; font-weight:700; letter-spacing:.08em; color:var(--muted); border:1px solid var(--line-soft); padding:5px 10px; border-radius:999px; vertical-align:top}
   .otp-code{letter-spacing:.5em; font-size:1.5rem !important; text-align:center; font-weight:800}
   .gate-actions{display:flex; flex-wrap:wrap; gap:10px; margin-top:12px}
   .gate-actions .btn{flex:1; min-width:150px}
@@ -335,6 +336,12 @@
   .pres-bar{position:fixed;left:8px;right:8px;bottom:calc(8px + var(--bottom-pad,0px));z-index:60;display:flex;gap:10px;align-items:center;background:rgba(4,12,24,.78);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 12px 34px rgba(0,0,0,.45);max-height:22vh;overflow:hidden}
   .pres-bar[hidden]{display:none}
   .pres-sub{flex:1;color:var(--text);font-size:.95rem;line-height:1.35;margin:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
+  .pres-meta{display:flex;flex-direction:column;gap:3px;min-width:92px;flex:0 0 auto}
+  .pres-sec{font-family:"Orbitron",sans-serif;font-size:.62rem;font-weight:700;letter-spacing:.08em;color:var(--cyan-soft);text-transform:uppercase;white-space:nowrap}
+  .pres-dots{display:flex;gap:4px}
+  .pres-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.22)}
+  .pres-dots i.on{background:var(--orange)}
+  .pres-count{font-size:.68rem;color:var(--muted);white-space:nowrap}
   .pres-stop{flex:none;background:#ff7a1a;border:none;color:#14100a;font:inherit;font-weight:800;border-radius:999px;padding:10px 18px;cursor:pointer}
 </style>
 </head>
@@ -848,12 +855,13 @@
     <div><strong>Val Robotica · V-ALPHA Robotics</strong><br />V-ALPHA — Innovazione · Persone · Futuro</div>
     <div>Vincenzo Vitiello, Founder &amp; CEO<br />Via dei Figuli e Pignattari 77/C, Montescudo-Monte Colombo (RN)</div>
     <div><a href="mailto:valpharobotics@gmail.com">valpharobotics@gmail.com</a><br /><a href="tel:+393515242804">+39 351 524 2804</a></div>
-    <div><span class="version-badge">Versione collegata al server</span><br /><br />Registrazione con codice via email, prova di 7 giorni e registro verificati sul server di Val Robotica.</div>
+    <div><span class="version-badge">Versione collegata al server</span> <span class="build-badge">Build v3 · 16/12/2026</span><br /><br />Registrazione con codice via email, prova di 7 giorni e registro verificati sul server di Val Robotica.</div>
     <div>© Val Robotica · V-ALPHA Robotics<br />Tutti i diritti riservati — è vietata la copia<br />e la riproduzione non autorizzata dei contenuti.</div>
   </div>
 </footer>
 
 <div class="pres-bar" id="presBar" hidden>
+  <div class="pres-meta"><span class="pres-sec" id="presSec">Presentazione</span><span class="pres-dots" id="presDots" aria-hidden="true"></span><span class="pres-count" id="presCount"></span></div>
   <p class="pres-sub" id="presSub" aria-live="polite"></p>
   <button class="pres-stop" id="presStop" type="button">⏸ Pausa/Ferma</button>
 </div>
@@ -880,23 +888,24 @@
   var presMode = false, presStage = 0;
   var pulseBus = null, arpBus = null, tensionBus = null;
   var PRES_STAGES = [
-    { cut:500,  pulse:0.00, arp:0.00, tension:0.00, kicks:[[0,0.30]],                             hit:false },
-    { cut:620,  pulse:0.10, arp:0.00, tension:0.00, kicks:[[0,0.55],[1.7,0.40]],                 hit:false },
-    { cut:700,  pulse:0.16, arp:0.05, tension:0.00, kicks:[[0,0.70],[1.7,0.50],[2.98,0.40]],     hit:false },
-    { cut:760,  pulse:0.16, arp:0.07, tension:0.00, kicks:[[0,0.70],[1.7,0.50],[2.98,0.40]],     hit:false },
-    { cut:900,  pulse:0.20, arp:0.09, tension:0.02, kicks:[[0,0.90],[1.7,0.70],[2.98,0.55]],     hit:true  },
-    { cut:820,  pulse:0.18, arp:0.04, tension:0.05, kicks:[[0,0.60],[0.28,0.45],[1.7,0.50],[1.98,0.35]], hit:false },
-    { cut:560,  pulse:0.06, arp:0.05, tension:0.00, kicks:[],                                     hit:false },
-    { cut:680,  pulse:0.12, arp:0.06, tension:0.00, kicks:[[0,0.45],[1.7,0.30]],                 hit:false },
-    { cut:1050, pulse:0.20, arp:0.10, tension:0.00, kicks:[[0,0.90],[1.7,0.70],[2.98,0.55]],     hit:true  }
+    { prog:0, cut:430,  padGain:0.13, pulse:0.00, arp:0.00, tension:0.00, pulses:[], kicks:[[0,0.30]], hit:false },
+    { prog:0, cut:560,  padGain:0.15, pulse:0.30, arp:0.00, tension:0.00, pulses:[[0,0.85],[0.5,0.55]], kicks:[[0,0.55],[1.7,0.40]], hit:false },
+    { prog:0, cut:680,  padGain:0.16, pulse:0.38, arp:0.16, tension:0.00, pulses:[[0,0.90],[0.5,0.60],[0.75,0.42]], kicks:[[0,0.70],[1.7,0.50],[2.98,0.40]], hit:false },
+    { prog:0, cut:780,  padGain:0.17, pulse:0.42, arp:0.20, tension:0.00, pulses:[[0,0.90],[0.5,0.62],[0.75,0.45]], kicks:[[0,0.70],[1.7,0.50],[2.98,0.40]], hit:false },
+    { prog:1, cut:980,  padGain:0.19, pulse:0.55, arp:0.26, tension:0.10, pulses:[[0,0.95],[0.25,0.55],[0.5,0.85],[0.75,0.55]], kicks:[[0,0.90],[1.7,0.70],[2.98,0.55]], hit:true },
+    { prog:1, cut:860,  padGain:0.18, pulse:0.50, arp:0.14, tension:0.30, pulses:[[0,0.95],[0.09,0.62],[0.5,0.75],[0.59,0.50]], kicks:[[0,0.60],[0.28,0.45],[1.7,0.50],[1.98,0.35]], hit:false },
+    { prog:0, cut:520,  padGain:0.14, pulse:0.18, arp:0.18, tension:0.00, pulses:[[0,0.55]], kicks:[], hit:false },
+    { prog:0, cut:660,  padGain:0.16, pulse:0.34, arp:0.22, tension:0.00, pulses:[[0,0.80],[0.5,0.50]], kicks:[[0,0.45],[1.7,0.30]], hit:false },
+    { prog:0, cut:1250, padGain:0.21, pulse:0.55, arp:0.38, tension:0.00, pulses:[[0,0.95],[0.25,0.55],[0.5,0.85],[0.75,0.55]], kicks:[[0,0.90],[1.7,0.70],[2.98,0.55]], hit:true }
   ];
-  // Progressione epica: La minore - Fa - Do - Sol
-  var chords = [
-    [110.00, 220.00, 261.63, 329.63],
-    [ 87.31, 174.61, 220.00, 261.63],
-    [130.81, 196.00, 261.63, 329.63],
-    [ 98.00, 196.00, 246.94, 293.66]
+  /* Due progressioni armoniche: A = La minore-Fa-Do-Sol (blocchi 0-3 e 6-8);
+     B = Do minore-Lab-Mib-Sib (blocchi 4-5, domotica e telediagnosi):
+     tonalita piu scura e tesa, il cambio di carattere si sente. */
+  var PROGS = [
+    [ [110.00, 220.00, 261.63, 329.63], [ 87.31, 174.61, 220.00, 261.63], [130.81, 196.00, 261.63, 329.63], [ 98.00, 196.00, 246.94, 293.66] ],
+    [ [130.81, 261.63, 311.13, 392.00], [103.83, 207.65, 261.63, 311.13], [155.56, 311.13, 392.00, 466.16], [116.54, 233.08, 293.66, 349.23] ]
   ];
+  var chords = PROGS[0];
   function ensureAudio(){
     if (actx) return;
     var AC = window.AudioContext || window.webkitAudioContext;
@@ -909,12 +918,12 @@
     arpBus = actx.createGain(); arpBus.gain.value = 0; arpBus.connect(master);
     tensionBus = actx.createGain(); tensionBus.gain.value = 0; tensionBus.connect(master);
   }
-  function pad(freqs, t, dur, cut){
+  function pad(freqs, t, dur, cut, peak){
     var lp = actx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = cut || 720; lp.Q.value = 0.6;
     var g = actx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.16, t + 0.9);
-    g.gain.setValueAtTime(0.16, t + dur - 0.9);
+    g.gain.exponentialRampToValueAtTime(peak || 0.16, t + 0.9);
+    g.gain.setValueAtTime(peak || 0.16, t + dur - 0.9);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     lp.connect(g); g.connect(master);
     freqs.forEach(function(f){
@@ -973,13 +982,15 @@
     var ch = chords[barCount % chords.length];
     if (presMode){
       var st = PRES_STAGES[Math.min(presStage, PRES_STAGES.length - 1)];
-      pad(ch, t, BAR, st.cut);
+      ch = PROGS[st.prog || 0][barCount % 4];
+      pad(ch, t, BAR, st.cut, st.padGain);
       st.kicks.forEach(function(k){ kick(t + k[0], k[1]); });
       if (st.hit && barCount % 4 === 3) hit(t);
-      if (st.pulse > 0){ pulseNote(t, 0.9); pulseNote(t + BAR/2, 0.7); }
+      if (st.pulses) st.pulses.forEach(function(pn){ pulseNote(t + pn[0] * BAR, pn[1]); });
       if (st.arp > 0){
         var steps = (presStage === 8) ? 8 : 4;
-        for (var i = 0; i < steps; i++) arpNote(ch[1 + (i % 3)] * 2, t + i * (BAR / steps), 0.5);
+        var pat = (steps === 8) ? [0,1,2,3,2,1,2,3] : [1,2,3,2];
+        for (var i = 0; i < steps; i++) arpNote(ch[pat[i]] * 2, t + i * (BAR / steps), 0.5);
       }
       if (st.tension > 0) tensionNote(ch[3] * 4 * (presStage === 5 ? 1.06 : 1.0), t, BAR);
     } else {
@@ -1094,9 +1105,9 @@
     var t = actx.currentTime;
     if (presMode){
       var st = PRES_STAGES[presStage];
-      pulseBus.gain.setTargetAtTime(st.pulse, t, 1.2);
-      arpBus.gain.setTargetAtTime(st.arp, t, 1.2);
-      tensionBus.gain.setTargetAtTime(st.tension, t, 1.2);
+      pulseBus.gain.setTargetAtTime(st.pulse, t, 0.6);
+      arpBus.gain.setTargetAtTime(st.arp, t, 0.6);
+      tensionBus.gain.setTargetAtTime(st.tension, t, 0.6);
     } else {
       pulseBus.gain.setTargetAtTime(0, t, 0.8);
       arpBus.gain.setTargetAtTime(0, t, 0.8);
@@ -1357,34 +1368,86 @@
 ];
   var presRunning = false, presAudio = null, presScrollAnim = null, presStartedMusic = false;
   var presBar = $("presBar"), presSub = $("presSub"), presBtn = $("presBtn"), presStopBtn = $("presStop");
-  function presTargetY(id){
-    if (!id) return 0;
-    var el = document.getElementById(id);
-    if (!el) return null;
-    return Math.max(0, el.getBoundingClientRect().top + window.pageYOffset - 64);
+  var PRES_LABELS = { "": "Benvenuto", "video": "V-ALPHA", "robot": "Umanoidi", "piattaforme": "Piattaforme", "azienda": "Domotica", "partnership": "Telediagnosi", "argo": "Argo", "centralino": "Assistenza", "contatti": "Chiusura" };
+  var presAudioCache = {};
+  function presSetIndicator(idx){
+    var sec = $("presSec"), dots = $("presDots"), cnt = $("presCount");
+    var b = PRES_BLOCKS[idx];
+    if (sec && b) sec.textContent = PRES_LABELS[b.el || ""] || "Presentazione";
+    if (dots){
+      while (dots.children.length < PRES_BLOCKS.length){ dots.appendChild(document.createElement("i")); }
+      for (var k = 0; k < dots.children.length; k++) dots.children[k].className = k <= idx ? "on" : "";
+    }
+    if (cnt) cnt.textContent = "Blocco " + (idx + 1) + " di " + PRES_BLOCKS.length + " · v3";
   }
-  function presScrollTo(targetY, durationMs){
+  /* Scroller reale rilevato a runtime: risale gli antenati della sezione
+     cercando un contenitore con overflow verticale attivo; se non ce n'e'
+     (caso normale di questa pagina: le sezioni sono in <main>, nel flusso
+     del documento) lo scroller e' il documento. Non si da' per scontato
+     che a scorrere sia la finestra. */
+  function presFindScroller(el){
+    var n = el;
+    while (n && n !== document.body && n !== document.documentElement){
+      if (n.scrollHeight > n.clientHeight + 4){
+        var oy = "";
+        try { oy = window.getComputedStyle(n).overflowY; } catch(e){}
+        if (oy === "auto" || oy === "scroll") return n;
+      }
+      n = n.parentElement;
+    }
+    return document.scrollingElement || document.documentElement;
+  }
+  function presScrollToEl(el){
+    var sc = presFindScroller(el);
+    var docSc = document.scrollingElement || document.documentElement;
+    var isDoc = !el || sc === docSc || sc === document.body || sc === document.documentElement;
+    function getY(){ return isDoc ? (window.pageYOffset || 0) : sc.scrollTop; }
+    function setY(y){ if (isDoc) window.scrollTo(0, y); else sc.scrollTop = y; }
+    var targetY = 0;
+    if (el){
+      targetY = isDoc
+        ? Math.max(0, el.getBoundingClientRect().top + (window.pageYOffset || 0) - 64)
+        : Math.max(0, el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 64);
+    }
     if (presScrollAnim) cancelAnimationFrame(presScrollAnim);
-    var startY = window.pageYOffset;
-    var delta = targetY - startY;
-    if (Math.abs(delta) < 4 || durationMs <= 0) { window.scrollTo(0, targetY); return; }
-    var t0 = null;
+    var startY = getY(), delta = targetY - startY, t0 = null, DUR = 2400;
+    if (Math.abs(delta) < 4){ setY(targetY); presScrollAnim = null; return; }
     function step(ts){
-      if (!presRunning) { presScrollAnim = null; return; }
+      if (!presRunning){ presScrollAnim = null; return; }
       if (!t0) t0 = ts;
-      var p = Math.min(1, (ts - t0) / durationMs);
-      var e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-      window.scrollTo(0, startY + delta * e);
-      if (p < 1) presScrollAnim = requestAnimationFrame(step); else presScrollAnim = null;
+      var p = Math.min(1, (ts - t0) / DUR);
+      var e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      setY(startY + delta * e);
+      if (p < 1){ presScrollAnim = requestAnimationFrame(step); return; }
+      presScrollAnim = null;
+      /* Verifica a fine corsa: se lo scroller animato non era quello vero
+         (o lo scroll era bloccato), porta la sezione in vista col metodo
+         nativo, che fa scorrere da solo l'antenato giusto. */
+      if (el && Math.abs(getY() - targetY) > 48){
+        try { el.scrollIntoView({ behavior: "smooth", block: "start" }); } catch(err){}
+      }
     }
     presScrollAnim = requestAnimationFrame(step);
   }
+  /* Prefetch audio: la voce del blocco viene chiesta in anticipo e messa in
+     cache (una sola chiamata per blocco); a inizio blocco si usa la copia
+     gia' pronta invece di partire da zero. */
+  function presPrefetch(idx){
+    if (idx < 0 || idx >= PRES_BLOCKS.length) return null;
+    if (!presAudioCache[idx]){
+      try { presAudioCache[idx] = fetchArgoAudio(PRES_BLOCKS[idx].testo); }
+      catch(e){ presAudioCache[idx] = Promise.resolve(null); }
+    }
+    return presAudioCache[idx];
+  }
   function presCleanup(fadeOut){
     presHideClips();
+    presAudioCache = {};
     if (presScrollAnim) { cancelAnimationFrame(presScrollAnim); presScrollAnim = null; }
     if (presAudio) { try { presAudio.pause(); } catch(e){} presAudio = null; }
     if (window.VR_presMusic) window.VR_presMusic(-1);
     document.documentElement.style.scrollBehavior = "";
+    document.body.style.scrollBehavior = "";
     if (presBar) presBar.hidden = true;
     if (presBtn) presBtn.disabled = false;
     if (fadeOut && presStartedMusic && window.VR_setMusic){
@@ -1403,14 +1466,30 @@
     presRunning = false;
     presCleanup(false);
   }
-  function presWaitAudio(a){
+  function presWaitAudioOrEstimate(promiseAudio, estMs){
     return new Promise(function(res){
       var done = false;
       function fin(){ if (done) return; done = true; clearInterval(iv); res(); }
       var iv = setInterval(function(){ if (!presRunning) fin(); }, 250);
-      a.addEventListener("ended", fin);
-      a.addEventListener("error", fin);
-      a.play().catch(function(){ fin(); });
+      /* Tetto morbido: se l'audio non e' pronto entro la durata stimata del
+         blocco + un margine, la scena va avanti comunque. */
+      var cap = setTimeout(fin, estMs + 6000);
+      promiseAudio.then(function(a){
+        if (done) return;
+        clearTimeout(cap);
+        if (!a || !presRunning){ fin(); return; }
+        presAudio = a;
+        var ended = false;
+        function finA(){ if (ended) return; ended = true; fin(); }
+        a.addEventListener("ended", finA);
+        a.addEventListener("error", finA);
+        setTimeout(finA, estMs + 20000); /* tetto duro anche ad audio partito */
+        var p = null;
+        try { p = a.play(); } catch(e){}
+        /* Se la riproduzione viene rifiutata, non chiudere il blocco di
+           colpo: resta in scena per la durata stimata, in silenzio. */
+        if (p && p.catch) p.catch(function(){ setTimeout(finA, Math.min(estMs, 8000)); });
+      });
     });
   }
   function presWaitMs(ms){
@@ -1446,19 +1525,19 @@
     });
   }
   function presRunBlock(b, idx){
+    /* La scena parte SUBITO: sottotitoli, indicatore di sezione, scorrimento
+       e clip NON aspettano l'audio. La voce si aggancia appena e' pronta
+       (di norma e' gia' in cache grazie al prefetch). */
+    var i = typeof idx === "number" ? idx : 0;
     presSub.textContent = b.testo;
-    if (window.VR_presMusic) window.VR_presMusic(typeof idx === "number" ? idx : 0);
-    return fetchArgoAudio(b.testo).then(function(a){
-      if (!presRunning) return;
-      var durMs;
-      if (a && isFinite(a.duration) && a.duration > 0) durMs = a.duration * 1000;
-      else durMs = Math.max(5000, b.testo.length * 78);
-      var y = presTargetY(b.el);
-      if (y !== null) presScrollTo(y, Math.min(durMs, 7000));
-      presShowClips(b.clips, durMs);
-      if (a) { presAudio = a; return presWaitAudio(a); }
-      return presWaitMs(durMs);
-    });
+    presSetIndicator(i);
+    if (window.VR_presMusic) window.VR_presMusic(i);
+    var estMs = Math.max(6000, b.testo.length * 78);
+    presScrollToEl(b.el ? document.getElementById(b.el) : null);
+    presShowClips(b.clips, estMs);
+    /* Mentre questo blocco e' in scena, preparo l'audio dei due successivi. */
+    presPrefetch(i + 1); presPrefetch(i + 2);
+    return presWaitAudioOrEstimate(presPrefetch(i), estMs);
   }
   function presStart(){
     if (presRunning) return;
@@ -1471,12 +1550,19 @@
       return;
     }
     presRunning = true;
+    presAudioCache = {};
     document.documentElement.style.scrollBehavior = "auto";
+    document.documentElement.style.overflow = "";
+    if (document.body.style.overflow === "hidden") document.body.style.overflow = "";
+    presSetIndicator(0);
+    /* Prefetch immediato: audio del blocco 1 e del blocco 2 richiesti ora,
+       cosi' la voce parte senza attesa gia' dai primi blocchi. */
+    presPrefetch(0); presPrefetch(1);
     if (presBtn) presBtn.disabled = true;
     if (presBar) presBar.hidden = false;
     var musicOn = !!(window.VR_musicPlaying && window.VR_musicPlaying());
     if (!musicOn && window.VR_setMusic) { window.VR_setMusic(true); presStartedMusic = true; }
-    if (window.VR_setMusicLevel) window.VR_setMusicLevel(0.10);
+    if (window.VR_setMusicLevel) window.VR_setMusicLevel(0.17);
     if (window.VR_presMusic) window.VR_presMusic(0);
     var chain = Promise.resolve();
     PRES_BLOCKS.forEach(function(b, idx){
