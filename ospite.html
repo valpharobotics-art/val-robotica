@@ -396,6 +396,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" aria-hidden="true"><path d="M21 12a9 9 0 1 1-4.4-7.7L21 4l-.6 4.2c.4 1.2.6 2.5.6 3.8z"/><path d="M8.5 11h.01M12.5 11h.01M16.5 11h.01" stroke-linecap="round" stroke-width="2.4"/></svg>
       <span><strong>Argo assistente AI</strong><span>Chat scritta: chiedi qualsiasi cosa ad Argo</span></span>
     </a>
+    <a class="mi" href="#argo-aziende">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" aria-hidden="true"><rect x="3" y="7.5" width="18" height="12" rx="2"/><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5M3 12.5h18"/></svg>
+      <span><strong>Argo per le aziende</strong><span>L'assistente Argo dedicato alla tua attività</span></span>
+    </a>
     <a class="mi" href="#centralino">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" aria-hidden="true"><path d="M6.6 10.8a15.9 15.9 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.2.4 2.4.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>
       <span><strong>Centralino</strong><span>Chat con Argo: recapiti, report e passaggio a Vincenzo</span></span>
@@ -709,6 +713,14 @@
     </div>
   </section>
 
+  <!-- ================= ARGO PER LE AZIENDE ================= -->
+  <section id="argo-aziende" aria-labelledby="argo-aziende-titolo">
+    <div class="sec-head">
+      <h2 id="argo-aziende-titolo"><span class="accent">Argo</span> anche per la tua azienda</h2>
+      <p>La nostra intelligenza artificiale si può avere anche da sola, su misura per la tua attività. Tu ci dici cosa fai e cosa non fai, e noi costruiamo il tuo assistente: è sempre Argo, in abbonamento. Per l'idraulico, per l'elettricista, per il negoziante, per l'artigiano: risponde ai tuoi clienti, prende le richieste e ti manda il report. Val Robotica sta nascendo: lascia nome e recapito nella sezione Contatti e ti ricontattiamo noi.</p>
+    </div>
+  </section>
+
   <!-- ================= CENTRALINO ================= -->
   <section id="centralino" aria-labelledby="centralino-titolo">
     <div class="sec-head">
@@ -790,7 +802,7 @@
     <div><strong>Val Robotica · V-ALPHA Robotics</strong><br />V-ALPHA — Innovazione · Persone · Futuro</div>
     <div>Vincenzo Vitiello, Founder &amp; CEO<br />Territorio riminese (RN)</div>
     <div><a href="mailto:valpharobotics@gmail.com">valpharobotics@gmail.com</a><br /><a href="tel:+393515242804">+39 351 524 2804</a></div>
-    <div><span class="version-badge">Versione collegata al server</span> <span class="build-badge">Build v4.5 · 16/12/2026</span><br /><br />Accesso ospite per la dimostrazione: niente registrazione, niente codici, niente email.</div>
+    <div><span class="version-badge">Versione collegata al server</span> <span class="build-badge">Build v4.6 · 16/12/2026</span><br /><br />Accesso ospite per la dimostrazione: niente registrazione, niente codici, niente email.</div>
     <div>© Val Robotica · V-ALPHA Robotics<br />Tutti i diritti riservati — è vietata la copia<br />e la riproduzione non autorizzata dei contenuti.</div>
   </div>
 </footer>
@@ -1422,7 +1434,7 @@
       while (dots.children.length < PRES_BLOCKS.length){ dots.appendChild(document.createElement("i")); }
       for (var k = 0; k < dots.children.length; k++) dots.children[k].className = k <= idx ? "on" : "";
     }
-    if (cnt) cnt.textContent = "Blocco " + (idx + 1) + " di " + PRES_BLOCKS.length + " · v4.5";
+    if (cnt) cnt.textContent = "Blocco " + (idx + 1) + " di " + PRES_BLOCKS.length + " · v4.6";
   }
   /* Scroller reale rilevato a runtime: risale gli antenati della sezione
      cercando un contenitore con overflow verticale attivo; se non ce n'e'
