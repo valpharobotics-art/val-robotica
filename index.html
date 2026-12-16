@@ -877,7 +877,7 @@
     <div><strong>Val Robotica · V-ALPHA Robotics</strong><br />V-ALPHA — Innovazione · Persone · Futuro</div>
     <div>Vincenzo Vitiello, Founder &amp; CEO<br />Territorio riminese (RN)</div>
     <div><a href="mailto:valpharobotics@gmail.com">valpharobotics@gmail.com</a><br /><a href="tel:+393515242804">+39 351 524 2804</a></div>
-    <div><span class="version-badge">Versione collegata al server</span> <span class="build-badge">Build v5.0 · 16/12/2026</span><br /><br />Registrazione con codice via email, prova di 7 giorni e registro verificati sul server di Val Robotica.</div>
+    <div><span class="version-badge">Versione collegata al server</span> <span class="build-badge">Build v5.1 · 16/12/2026</span><br /><br />Registrazione con codice via email, prova di 7 giorni e registro verificati sul server di Val Robotica.</div>
     <div>© Val Robotica · V-ALPHA Robotics<br />Tutti i diritti riservati — è vietata la copia<br />e la riproduzione non autorizzata dei contenuti.</div>
   </div>
 </footer>
@@ -1494,7 +1494,7 @@
       var pc = new RTCPeerConnection();
       direttaPC = pc;
       pc.ontrack = function(e){ if (direttaAudio) direttaAudio.srcObject = e.streams[0]; };
-      direttaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      try { direttaStream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch(eMic) { throw new Error("MIC: " + (eMic && eMic.name ? eMic.name : "negato")); }
       direttaStream.getTracks().forEach(function(t){ pc.addTrack(t, direttaStream); });
       var dc = pc.createDataChannel("oai-events");
       dc.onopen = function(){
@@ -1510,7 +1510,7 @@
         headers: { "Authorization": "Bearer " + mint.client_secret, "Content-Type": "application/sdp" },
         body: offer.sdp
       });
-      if (!resp.ok) throw new Error("sdp-" + resp.status);
+      if (!resp.ok) throw new Error("COLLEGAMENTO sdp-" + resp.status);
       var answerSdp = await resp.text();
       await pc.setRemoteDescription({ type: "answer", sdp: answerSdp });
       direttaSecondi = DIRETTA_MAX_SECONDI;
@@ -1519,7 +1519,14 @@
       direttaTimer = setInterval(direttaTick, 1000);
     } catch(e) {
       console.error("Diretta fallita:", e);
-      direttaStop("La diretta non \u00E8 partita (microfono o collegamento). Puoi comunque scrivere ad Argo nella chat qui sotto: risponde e ti legge la risposta a voce.");
+      var fase = (e && e.message) ? String(e.message) : "";
+      if (fase.indexOf("MIC") === 0) {
+        direttaStop("Passo bloccato: MICROFONO. Il telefono non ha dato il microfono alla pagina. In Chrome: menu \u22EE \u2192 Impostazioni \u2192 Impostazioni sito \u2192 Microfono \u2192 consenti per questo sito; poi riprova e premi Consenti quando la pagina lo chiede.");
+      } else if (fase.indexOf("COLLEGAMENTO") === 0) {
+        direttaStop("Passo bloccato: COLLEGAMENTO con Argo in diretta non riuscito. Controlla la connessione internet del telefono e riprova; intanto la chat qui sotto funziona.");
+      } else {
+        direttaStop("Passo bloccato: AVVIO (chiave di collegamento). Riprova tra qualche secondo; intanto la chat qui sotto funziona.");
+      }
     }
   }
   if (direttaBtn) direttaBtn.addEventListener("click", function(){ direttaStart(); });
@@ -1584,7 +1591,7 @@
       while (dots.children.length < PRES_BLOCKS.length){ dots.appendChild(document.createElement("i")); }
       for (var k = 0; k < dots.children.length; k++) dots.children[k].className = k <= idx ? "on" : "";
     }
-    if (cnt) cnt.textContent = "Blocco " + (idx + 1) + " di " + PRES_BLOCKS.length + " · v5.0";
+    if (cnt) cnt.textContent = "Blocco " + (idx + 1) + " di " + PRES_BLOCKS.length + " · v5.1";
   }
   /* Scroller reale rilevato a runtime: risale gli antenati della sezione
      cercando un contenitore con overflow verticale attivo; se non ce n'e'
