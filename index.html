@@ -746,6 +746,11 @@
         </div>
         <button class="voce-btn" id="voceBtn" type="button" aria-pressed="true">🔊 Voce: attiva</button>
       </div>
+            <div class="diretta-box" style="margin:10px 0;padding:12px;border:2px solid #f5820b;border-radius:12px;background:rgba(245,130,11,.08)">
+        <button class="voce-btn" id="direttaBtn" type="button" style="font-size:17px;padding:12px 18px">🎙️ Parla con Argo IN DIRETTA</button>
+        <span id="direttaStato" style="margin-left:10px;font-weight:600">Conversazione vocale in tempo reale, come una telefonata.</span>
+        <audio id="direttaAudio" autoplay></audio>
+      </div>
       <div class="chat-log" id="chatLog" aria-live="polite" aria-label="Conversazione con Argo"></div>
       <div class="chips" id="chips">
         <button class="chip" type="button" data-q="Cos'è V-ALPHA?">Cos'è V-ALPHA?</button>
@@ -872,7 +877,7 @@
     <div><strong>Val Robotica · V-ALPHA Robotics</strong><br />V-ALPHA — Innovazione · Persone · Futuro</div>
     <div>Vincenzo Vitiello, Founder &amp; CEO<br />Territorio riminese (RN)</div>
     <div><a href="mailto:valpharobotics@gmail.com">valpharobotics@gmail.com</a><br /><a href="tel:+393515242804">+39 351 524 2804</a></div>
-    <div><span class="version-badge">Versione collegata al server</span> <span class="build-badge">Build v4.9 · 16/12/2026</span><br /><br />Registrazione con codice via email, prova di 7 giorni e registro verificati sul server di Val Robotica.</div>
+    <div><span class="version-badge">Versione collegata al server</span> <span class="build-badge">Build v5.0 · 16/12/2026</span><br /><br />Registrazione con codice via email, prova di 7 giorni e registro verificati sul server di Val Robotica.</div>
     <div>© Val Robotica · V-ALPHA Robotics<br />Tutti i diritti riservati — è vietata la copia<br />e la riproduzione non autorizzata dei contenuti.</div>
   </div>
 </footer>
@@ -1456,6 +1461,68 @@
     }
   };
 
+  
+  /* ============ ARGO IN DIRETTA (voce in tempo reale, WebRTC) ============ */
+  var direttaBtn = $("direttaBtn"), direttaStato = $("direttaStato"), direttaAudio = $("direttaAudio");
+  var direttaPC = null, direttaStream = null, direttaTimer = null, direttaSecondi = 0;
+  var DIRETTA_MAX_SECONDI = 300; /* assaggio in diretta: 5 minuti (decisione di Vincenzo) */
+  function direttaMsg(t){ if (direttaStato) direttaStato.textContent = t; }
+  function direttaStop(messaggio){
+    if (direttaTimer){ clearInterval(direttaTimer); direttaTimer = null; }
+    if (direttaPC){ try { direttaPC.close(); } catch(e){} direttaPC = null; }
+    if (direttaStream){ direttaStream.getTracks().forEach(function(t){ t.stop(); }); direttaStream = null; }
+    if (direttaAudio) direttaAudio.srcObject = null;
+    if (direttaBtn){ direttaBtn.disabled = false; direttaBtn.textContent = "\uD83C\uDF99\uFE0F Parla con Argo IN DIRETTA"; }
+    if (messaggio) direttaMsg(messaggio);
+  }
+  function direttaTick(){
+    direttaSecondi--;
+    if (direttaSecondi <= 0){
+      direttaStop("La prova in diretta \u00E8 finita: per continuare a parlare con Argo senza limiti c'\u00E8 l'abbonamento Plus di Val Robotica. Intanto puoi continuare in chat, qui sotto.");
+      return;
+    }
+    var m = Math.floor(direttaSecondi / 60), s = direttaSecondi % 60;
+    direttaMsg("In diretta con Argo \u00B7 tempo rimasto " + m + ":" + (s < 10 ? "0" : "") + s + " \u00B7 parla pure, ti ascolta.");
+  }
+  async function direttaStart(){
+    if (direttaPC) { direttaStop("Conversazione in diretta chiusa."); return; }
+    direttaBtn.disabled = true; direttaBtn.textContent = "Collegamento\u2026";
+    direttaMsg("Sto collegando Argo in diretta\u2026");
+    try {
+      var mint = await callFn("argo-realtime", {});
+      if (!mint || !mint.client_secret) throw new Error("no-key");
+      var pc = new RTCPeerConnection();
+      direttaPC = pc;
+      pc.ontrack = function(e){ if (direttaAudio) direttaAudio.srcObject = e.streams[0]; };
+      direttaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      direttaStream.getTracks().forEach(function(t){ pc.addTrack(t, direttaStream); });
+      var dc = pc.createDataChannel("oai-events");
+      dc.onopen = function(){
+        try {
+          dc.send(JSON.stringify({ type: "conversation.item.create", item: { type: "message", role: "user", content: [{ type: "input_text", text: "Presentati brevemente e saluta chi ti sta ascoltando." }] } }));
+          dc.send(JSON.stringify({ type: "response.create" }));
+        } catch(e){}
+      };
+      var offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      var resp = await fetch("https://api.openai.com/v1/realtime/calls?model=" + encodeURIComponent(mint.model), {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + mint.client_secret, "Content-Type": "application/sdp" },
+        body: offer.sdp
+      });
+      if (!resp.ok) throw new Error("sdp-" + resp.status);
+      var answerSdp = await resp.text();
+      await pc.setRemoteDescription({ type: "answer", sdp: answerSdp });
+      direttaSecondi = DIRETTA_MAX_SECONDI;
+      direttaBtn.disabled = false; direttaBtn.textContent = "\u23F9 Termina la diretta";
+      direttaMsg("In diretta con Argo \u00B7 tempo rimasto 5:00 \u00B7 parla pure, ti ascolta.");
+      direttaTimer = setInterval(direttaTick, 1000);
+    } catch(e) {
+      console.error("Diretta fallita:", e);
+      direttaStop("La diretta non \u00E8 partita (microfono o collegamento). Puoi comunque scrivere ad Argo nella chat qui sotto: risponde e ti legge la risposta a voce.");
+    }
+  }
+  if (direttaBtn) direttaBtn.addEventListener("click", function(){ direttaStart(); });
   /* ============ MODALITÀ PRESENTAZIONE DI ARGO ============ */
   var PRES_BLOCKS = [
   {
@@ -1517,7 +1584,7 @@
       while (dots.children.length < PRES_BLOCKS.length){ dots.appendChild(document.createElement("i")); }
       for (var k = 0; k < dots.children.length; k++) dots.children[k].className = k <= idx ? "on" : "";
     }
-    if (cnt) cnt.textContent = "Blocco " + (idx + 1) + " di " + PRES_BLOCKS.length + " · v4.9";
+    if (cnt) cnt.textContent = "Blocco " + (idx + 1) + " di " + PRES_BLOCKS.length + " · v5.0";
   }
   /* Scroller reale rilevato a runtime: risale gli antenati della sezione
      cercando un contenitore con overflow verticale attivo; se non ce n'e'
